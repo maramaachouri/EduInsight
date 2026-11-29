@@ -15,6 +15,8 @@ RUN npm run build
 # ---------- Étape 2 : serveur web ----------
 FROM nginx:alpine
 
+RUN apk upgrade --no-cache
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
