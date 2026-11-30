@@ -1,0 +1,42 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eduinsight-frontend
+  namespace: eduinsight
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eduinsight-frontend
+  template:
+    metadata:
+      labels:
+        app: eduinsight-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: eduinsight-frontend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 20

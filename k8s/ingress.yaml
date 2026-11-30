@@ -1,0 +1,24 @@
+﻿apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eduinsight-ingress
+  namespace: eduinsight
+spec:
+  ingressClassName: traefik
+
+  tls:
+    - hosts:
+        - eduinsight.local
+      secretName: eduinsight-tls
+
+  rules:
+    - host: eduinsight.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: eduinsight-frontend
+                port:
+                  number: 80

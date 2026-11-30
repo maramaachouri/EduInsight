@@ -1,0 +1,9 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eduinsight-config
+  namespace: eduinsight
+data:
+  PORT: "5001"
+  CLIENT_URL: "http://localhost:8082"
+  GROQ_MODEL: "openai/gpt-oss-20b"

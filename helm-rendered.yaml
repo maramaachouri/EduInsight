@@ -1,0 +1,172 @@
+﻿---
+# Source: eduinsight/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eduinsight-config
+  namespace: eduinsight
+data:
+  PORT: "5001"
+  CLIENT_URL: "https://eduinsight.local:8444"
+  GROQ_MODEL: "openai/gpt-oss-20b"
+
+---
+# Source: eduinsight/templates/backend-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: eduinsight-backend
+  namespace: eduinsight
+spec:
+  type: ClusterIP
+  selector:
+    app: eduinsight-backend
+  ports:
+    - name: http
+      port: 5001
+      targetPort: 5001
+      protocol: TCP
+
+---
+# Source: eduinsight/templates/frontend-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: eduinsight-frontend
+  namespace: eduinsight
+spec:
+  type: ClusterIP
+  selector:
+    app: eduinsight-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+
+---
+# Source: eduinsight/templates/backend-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eduinsight-backend
+  namespace: eduinsight
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eduinsight-backend
+  template:
+    metadata:
+      labels:
+        app: eduinsight-backend
+    spec:
+      containers:
+        - name: backend
+          image: "eduinsight-backend:1.0.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5001
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: eduinsight-config
+            - secretRef:
+                name: eduinsight-secrets
+          volumeMounts:
+            - name: uploads-storage
+              mountPath: /app/uploads
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5001
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5001
+            initialDelaySeconds: 30
+            periodSeconds: 20
+      volumes:
+        - name: uploads-storage
+          persistentVolumeClaim:
+            claimName: eduinsight-uploads-pvc
+
+---
+# Source: eduinsight/templates/frontend-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eduinsight-frontend
+  namespace: eduinsight
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eduinsight-frontend
+  template:
+    metadata:
+      labels:
+        app: eduinsight-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: "eduinsight-frontend:1.0.2-csp"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 300m
+              memory: 256Mi
+            requests:
+              cpu: 60m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+---
+# Source: eduinsight/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eduinsight-ingress
+  namespace: eduinsight
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - eduinsight.local
+      secretName: eduinsight-tls
+  rules:
+    - host: eduinsight.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: eduinsight-frontend
+                port:
+                  number: 80

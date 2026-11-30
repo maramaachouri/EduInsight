@@ -1,0 +1,56 @@
+﻿backend:
+  replicaCount: 1
+  image:
+    repository: eduinsight-backend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5001
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: eduinsight-frontend
+    tag: "1.0.3-hsts"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 60m
+      memory: 64Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+config:
+  port: "5001"
+  clientUrl: "https://eduinsight.local:8444"
+  groqModel: "openai/gpt-oss-20b"
+
+secrets:
+  existingSecret: eduinsight-secrets
+
+persistence:
+  enabled: true
+  existingClaim: eduinsight-uploads-pvc
+  mountPath: /app/uploads
+
+ingress:
+  enabled: true
+  className: traefik
+  host: eduinsight.local
+  path: /
+  pathType: Prefix
+  tls:
+    enabled: true
+    secretName: eduinsight-tls

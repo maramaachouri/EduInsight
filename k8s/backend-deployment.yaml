@@ -1,0 +1,64 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eduinsight-backend
+  namespace: eduinsight
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eduinsight-backend
+  template:
+    metadata:
+      labels:
+        app: eduinsight-backend
+    spec:
+      containers:
+        - name: backend
+          image: eduinsight-backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5001
+              protocol: TCP
+
+          envFrom:
+            - configMapRef:
+                name: eduinsight-config
+            - secretRef:
+                name: eduinsight-secrets
+
+          volumeMounts:
+            - name: uploads-storage
+              mountPath: /app/uploads
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5001
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5001
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+      volumes:
+        - name: uploads-storage
+          persistentVolumeClaim:
+            claimName: eduinsight-uploads-pvc

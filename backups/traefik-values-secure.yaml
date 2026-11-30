@@ -1,0 +1,19 @@
+﻿updateStrategy:
+  type: Recreate
+
+rbac:
+  enabled: true
+  namespaced: true
+
+ingressClass:
+  enabled: false
+
+providers:
+  kubernetesIngress:
+    enabled: true
+    ingressClass: traefik
+    namespaces:
+      - eduinsight
+
+  kubernetesCRD:
+    enabled: false
