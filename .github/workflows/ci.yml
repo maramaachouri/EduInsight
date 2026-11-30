@@ -44,8 +44,26 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
+  secrets-scan:
+    name: Gitleaks (secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan de l'historique Git
+        run: |
+          mkdir -p reports-ci
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --redact --report-format json --report-path /repo/reports-ci/gitleaks-report.json
+      - name: Publier le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-gitleaks
+          path: reports-ci/gitleaks-report.json
+
   docker-build:
-    name: Build des images Docker
+    name: Build des images et scan Trivy
     runs-on: ubuntu-latest
     needs: [backend-tests, frontend-build]
     steps:
@@ -56,6 +74,7 @@ jobs:
         with:
           context: ./Backend
           push: false
+          load: true
           tags: eduinsight-backend:ci
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
@@ -64,6 +83,22 @@ jobs:
         with:
           context: ./frontend
           push: false
+          load: true
           tags: eduinsight-frontend:ci
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
+      - name: Trivy - image backend
+        run: |
+          mkdir -p reports-ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports-ci:/reports" aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 --format table --output /reports/trivy-backend-ci.txt eduinsight-backend:ci
+      - name: Trivy - image frontend
+        if: always()
+        run: |
+          mkdir -p reports-ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports-ci:/reports" aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 --format table --output /reports/trivy-frontend-ci.txt eduinsight-frontend:ci
+      - name: Publier les rapports Trivy
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-trivy
+          path: reports-ci/trivy-*.txt
