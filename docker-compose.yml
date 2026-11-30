@@ -1,0 +1,51 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  eduinsight-backend:
+    build: ./Backend
+    restart: unless-stopped
+    environment:
+      PORT: 5001
+      MONGO_URI: mongodb://mongo:27017/eduinsight
+      JWT_SECRET: ${JWT_SECRET}
+      CLIENT_URL: http://localhost:8081
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL}
+    volumes:
+      - uploads_data:/app/uploads
+    networks:
+      - web
+      - db
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    networks:
+      - web
+    depends_on:
+      eduinsight-backend:
+        condition: service_healthy
+
+networks:
+  web:
+  db:
+
+volumes:
+  mongo_data:
+  uploads_data:
