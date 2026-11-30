@@ -7,7 +7,7 @@ WORKDIR /app
 # 3. Dépendances d'abord (pour profiter du cache)
 COPY package*.json ./
 RUN npm ci --omit=dev
-
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 # 4. Ensuite le code
 COPY . .
 
